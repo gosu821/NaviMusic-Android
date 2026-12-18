@@ -24,7 +24,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.2.3** (2026-12-18): gõ tiếng Việt, thanh bên gọn và vừa màn dọc
+- **v0.2.4** (2026-12-18): cập nhật OTA ngay trong app (Cài đặt > Cập nhật)
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
