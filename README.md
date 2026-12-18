@@ -13,6 +13,7 @@ App nghe nhạc YouTube Music cho Android, viết bằng Rust: lõi là [ytm-rs]
 - Lần đầu mở trên đt: thanh bên thu gọn, thu nhỏ 85% cho vừa màn dọc (đổi ở Cài đặt > Zoom).
 - Bản thử: nhật ký app chép ra Download/NaviMusicYTM để đọc lỗi qua USB.
 - Lần chạy trước bị lỗi: app hiện nội dung lỗi khi mở lại.
+- Cập nhật OTA ngay trong app (Cài đặt > Cập nhật): kiểm tra mỗi giờ, báo khi có bản mới, Tải và cài qua trình cài đặt của Android; token GitHub chỉ đọc lưu trên điện thoại.
 - Chỉ nghe trực tuyến (không tải nhạc).
 - Mục "NaviMusic" ở thanh bên: đủ tính năng của NaviMusic Bridge (ESP32 qua BLE, bản đồ/dẫn đường, chuyển thông báo, cuộc gọi, AOD, widget, ô cài đặt nhanh, cập nhật app và firmware).
 

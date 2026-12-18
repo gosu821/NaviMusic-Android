@@ -4743,7 +4743,76 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
 }
 
 /// Settings › Updates.
+#[cfg_attr(target_os = "android", allow(unused_variables))]
 fn settings_updates(app: &mut App, ui: &mut Ui) {
+    #[cfg(target_os = "android")]
+    {
+        android_updates(ui);
+        return;
+    }
+    #[cfg(not(target_os = "android"))]
+    settings_updates_desktop(app, ui);
+}
+
+/// Settings › Updates on the phone: the GitHub Release of NaviMusic-Android, installed
+/// through Android's own installer (it always asks the listener to confirm).
+#[cfg(target_os = "android")]
+fn android_updates(ui: &mut Ui) {
+    let info = crate::android::update_info();
+    ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+    let token_id = ui.id().with("android-gh-token");
+    let mut token: String = ui.data(|d| d.get_temp(token_id)).unwrap_or_default();
+    let (mut check, mut install, mut save) = (false, false, false);
+    settings_section(ui, "Cập nhật", None, None, |ui| {
+        let status = if info.busy && !info.progress.is_empty() {
+            info.progress.clone()
+        } else if !info.error.is_empty() {
+            info.error.clone()
+        } else if !info.has_token {
+            "Chưa có GitHub token (chỉ đọc). Dán token bên dưới để nhận bản mới.".to_owned()
+        } else if info.available {
+            format!("Có bản mới {} (đang dùng {})", info.latest, info.current)
+        } else if info.latest.is_empty() {
+            format!("Đang dùng {}", info.current)
+        } else {
+            format!("Đang dùng {}, đã là bản mới nhất", info.current)
+        };
+        setting_row(ui, "Trạng thái", Some(&status), |ui| {
+            if info.busy {
+                widgets::loader(ui);
+            } else if info.available {
+                install = pill(ui, "Tải và cài", Some(icon::SPARKLES), true).clicked();
+            } else {
+                check = pill(ui, "Kiểm tra", None, false).clicked();
+            }
+        });
+        divider(ui);
+        setting_row(ui, "GitHub token", Some("Chỉ lưu trên điện thoại, không gửi đi đâu ngoài GitHub."), |ui| {
+            save = pill(ui, "Lưu", None, false).clicked();
+        });
+        ui.add(egui::TextEdit::singleline(&mut token).password(true).hint_text("github_pat_...").desired_width(ui.available_width()));
+        if !info.notes.is_empty() {
+            divider(ui);
+            ui.add_space(8.0);
+            ui.label(egui::RichText::new(&info.notes).size(13.0).color(theme::text_dim()));
+            ui.add_space(8.0);
+        }
+    });
+    if save && !token.trim().is_empty() {
+        crate::android::update_token(token.trim());
+        token.clear();
+    }
+    ui.data_mut(|d| d.insert_temp(token_id, token));
+    if check {
+        crate::android::update_check();
+    }
+    if install {
+        crate::android::update_install();
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn settings_updates_desktop(app: &mut App, ui: &mut Ui) {
     let state = app.updater.as_ref().map(|u| u.state());
     let installed = super::updatable();
     let (mut check, mut restart, mut channel) = (false, false, None);

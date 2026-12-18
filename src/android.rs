@@ -286,3 +286,44 @@ pub fn first_time(what: &str) -> bool {
     let _ = std::fs::write(&marker, b"");
     true
 }
+
+/// The OTA state the Kotlin side keeps in files/update-status.txt.
+#[derive(Clone, Default)]
+pub struct UpdateInfo {
+    pub current: String,
+    pub latest: String,
+    pub available: bool,
+    pub busy: bool,
+    pub progress: String,
+    pub error: String,
+    pub has_token: bool,
+    pub notes: String,
+}
+
+pub fn update_info() -> UpdateInfo {
+    let text = std::fs::read_to_string(files_dir().join("update-status.txt")).unwrap_or_default();
+    let mut l = text.lines().map(str::to_owned);
+    let mut next = || l.next().unwrap_or_default();
+    UpdateInfo {
+        current: next(),
+        latest: next(),
+        available: next() == "1",
+        busy: next() == "1",
+        progress: next(),
+        error: next(),
+        has_token: next() == "1",
+        notes: next(),
+    }
+}
+
+pub fn update_check() {
+    call("updateCheck", &[]);
+}
+
+pub fn update_install() {
+    call("updateInstall", &[]);
+}
+
+pub fn update_token(token: &str) {
+    call("updateToken", &[token]);
+}
