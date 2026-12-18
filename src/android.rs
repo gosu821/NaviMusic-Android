@@ -173,13 +173,30 @@ pub extern "system" fn Java_com_navimusic_ytm_MainActivity_insets(_env: JNIEnv, 
     wake();
 }
 
-/// Each frame's input: egui keeps its panels out of what the system covers.
+/// Each frame's input: the app's area stops short of what the system covers. eframe hands
+/// the app a root `Ui` over the whole viewport (safe-area insets only shrink
+/// `content_rect`), so the viewport itself is made the uncovered part; what lies outside
+/// it is the clear colour.
 pub fn raw_input(ctx: &egui::Context, raw: &mut egui::RawInput) {
     use std::sync::atomic::Ordering;
     let _ = CTX.set(ctx.clone());
     let ppp = ctx.pixels_per_point().max(0.1);
-    let [l, t, r, b] = [0, 1, 2, 3].map(|i| INSETS[i].load(Ordering::Relaxed) as f32 / ppp);
-    raw.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { left: l, right: r, top: t, bottom: b }));
+    let [l, t, r, b] = [0, 1, 2, 3].map(|i| INSETS[i].load(Ordering::Relaxed).max(0) as f32 / ppp);
+    // The window's size from winit (its rect starts at 0, 0); kept for a frame that brings none.
+    static FULL: std::sync::Mutex<Option<egui::Vec2>> = std::sync::Mutex::new(None);
+    let size = {
+        let mut full = FULL.lock().unwrap();
+        if let Some(r) = raw.screen_rect {
+            *full = Some(r.max.to_vec2());
+        }
+        match *full {
+            Some(s) => s,
+            None => return,
+        }
+    };
+    if size.x - l - r > 100.0 && size.y - t - b > 100.0 {
+        raw.screen_rect = Some(egui::Rect::from_min_max(egui::pos2(l, t), egui::pos2(size.x - r, size.y - b)));
+    }
 }
 
 static CTX: OnceLock<egui::Context> = OnceLock::new();
