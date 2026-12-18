@@ -20,7 +20,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.1.1** (2026-12-18): tránh thanh trạng thái, bàn phím; nhật ký ra Download
+- **v0.1.2** (2026-12-18): đăng nhập Google, thông báo phát nhạc gọi đúng đối tượng app
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
