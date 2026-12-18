@@ -18,6 +18,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
+- **v0.1.0** (2026-12-18): NaviMusic YTM Android, ytm-rs chạy trên Android
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
