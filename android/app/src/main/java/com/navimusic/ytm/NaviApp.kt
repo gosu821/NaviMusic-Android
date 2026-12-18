@@ -42,6 +42,9 @@ class NaviApp : Application() {
         super.onCreate()
         instance = this
         log("app start")
+        // NativeActivity dlopens the library itself, which Java's native-method lookup
+        // doesn't see: loading it here too makes MainActivity's `external` functions work.
+        runCatching { System.loadLibrary("navimusic") }.onFailure { log("loadLibrary: $it") }
     }
 
     fun openUrl(url: String) = ui {
