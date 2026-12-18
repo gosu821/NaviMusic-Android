@@ -3122,6 +3122,9 @@ impl eframe::App for App {
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        // Android: the status bar, the gesture bar and the keyboard (see `android`).
+        #[cfg(target_os = "android")]
+        crate::android::raw_input(ctx, raw);
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);
         if self.focus_mini_active

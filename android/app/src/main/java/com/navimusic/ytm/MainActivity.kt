@@ -9,6 +9,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.view.WindowInsets
+import android.content.ContentValues
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import java.io.File
@@ -22,6 +26,7 @@ class MainActivity : NativeActivity() {
     companion object {
         @JvmStatic external fun loginDone(kind: Int, value: String)
         @JvmStatic external fun mediaEvent(kind: Int, value: Long)
+        @JvmStatic external fun insets(left: Int, top: Int, right: Int, bottom: Int)
 
         @Volatile var current: MainActivity? = null
     }
@@ -35,7 +40,73 @@ class MainActivity : NativeActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         PlaybackService.start(this)
+        watchInsets()
         showLastCrash()
+        startLogExport()
+    }
+
+    /** What the status bar, gesture bar, cutout and keyboard cover: egui keeps out of it. */
+    private fun watchInsets() {
+        window.decorView.setOnApplyWindowInsetsListener { v, ins ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val t = ins.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
+                )
+                runCatching { insets(t.left, t.top, t.right, t.bottom) }
+            } else {
+                @Suppress("DEPRECATION")
+                runCatching { insets(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom) }
+            }
+            v.onApplyWindowInsets(ins)
+        }
+        window.decorView.requestApplyInsets()
+    }
+
+    /**
+     * Test builds: the app's log (and the last crash) copied to Download/NaviMusicYTM/
+     * every few seconds while it changes, so it can be read from a computer over USB.
+     */
+    private fun startLogExport() {
+        Thread {
+            val seen = HashMap<String, Long>()
+            while (true) {
+                for ((src, name) in listOf(
+                    File(filesDir, "ytm/ytm-rs.log") to "ytm-rs-log.txt",
+                    File(filesDir, "crash.txt") to "crash.txt",
+                    File(filesDir, "crash.prev.txt") to "crash-prev.txt",
+                )) {
+                    runCatching {
+                        if (src.exists() && src.lastModified() != seen[name]) {
+                            seen[name] = src.lastModified()
+                            exportFile(src, name)
+                        }
+                    }
+                }
+                Thread.sleep(4000)
+            }
+        }.apply { isDaemon = true; name = "log-export" }.start()
+    }
+
+    private val exported = HashMap<String, Uri>()
+
+    private fun exportFile(src: File, name: String) {
+        if (Build.VERSION.SDK_INT < 29) return
+        val cr = contentResolver
+        val dir = Environment.DIRECTORY_DOWNLOADS + "/NaviMusicYTM/"
+        val uri = exported[name] ?: run {
+            cr.delete(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?",
+                arrayOf(name, dir)
+            )
+            val v = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, dir)
+            }
+            cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)?.also { exported[name] = it }
+        } ?: return
+        cr.openOutputStream(uri, "wt")?.use { out -> src.inputStream().use { it.copyTo(out) } }
     }
 
     override fun onDestroy() {

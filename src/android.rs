@@ -141,3 +141,33 @@ impl Drop for FrameEnd {
         }
     }
 }
+
+/// What the system bars, the display cutout and the on-screen keyboard cover, in pixels:
+/// left, top, right, bottom.
+static INSETS: [std::sync::atomic::AtomicI32; 4] = [const { std::sync::atomic::AtomicI32::new(0) }; 4];
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_navimusic_ytm_MainActivity_insets(_env: JNIEnv, _class: JClass, l: jint, t: jint, r: jint, b: jint) {
+    use std::sync::atomic::Ordering;
+    for (slot, v) in INSETS.iter().zip([l, t, r, b]) {
+        slot.store(v, Ordering::Relaxed);
+    }
+    wake();
+}
+
+/// Each frame's input: egui keeps its panels out of what the system covers.
+pub fn raw_input(ctx: &egui::Context, raw: &mut egui::RawInput) {
+    use std::sync::atomic::Ordering;
+    let _ = CTX.set(ctx.clone());
+    let ppp = ctx.pixels_per_point().max(0.1);
+    let [l, t, r, b] = [0, 1, 2, 3].map(|i| INSETS[i].load(Ordering::Relaxed) as f32 / ppp);
+    raw.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { left: l, right: r, top: t, bottom: b }));
+}
+
+static CTX: OnceLock<egui::Context> = OnceLock::new();
+
+fn wake() {
+    if let Some(c) = CTX.get() {
+        c.request_repaint();
+    }
+}

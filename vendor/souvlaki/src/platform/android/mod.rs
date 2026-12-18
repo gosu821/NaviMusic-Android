@@ -50,6 +50,7 @@ fn call(name: &str, sig: &str, args: impl FnOnce(&mut JNIEnv) -> jni::errors::Re
             let _ = env.exception_describe();
             let _ = env.exception_clear();
         }
+        log::warn!("media session: {name}: {e}");
         return Err(Error(format!("{name}: {e}")));
     }
     Ok(())
@@ -57,6 +58,7 @@ fn call(name: &str, sig: &str, args: impl FnOnce(&mut JNIEnv) -> jni::errors::Re
 
 impl MediaControls {
     pub fn new(_config: PlatformConfig) -> Result<Self, Error> {
+        log::info!("media session: on");
         Ok(Self)
     }
 

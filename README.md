@@ -8,6 +8,8 @@ App nghe nhạc YouTube Music cho Android, viết bằng Rust: lõi là [ytm-rs]
 - Phát nền: thông báo phát nhạc, nút trên màn hình khóa và tai nghe (MediaSession).
 - NaviMusic Bridge đọc được bài đang phát qua MediaSession, nên ESP32 hiện được bài hát.
 - Nút Back đưa app xuống nền, nhạc vẫn chạy.
+- Giao diện tránh thanh trạng thái, thanh điều hướng và bàn phím.
+- Bản thử: nhật ký app chép ra Download/NaviMusicYTM để đọc lỗi qua USB.
 - Lần chạy trước bị lỗi: app hiện nội dung lỗi khi mở lại.
 - Chỉ nghe trực tuyến (không tải nhạc).
 
