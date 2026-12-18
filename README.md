@@ -23,7 +23,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.2.2** (2026-12-18): hết màn đen khi mở lại app; Back ở mục NaviMusic quay về app
+- **v0.2.3** (2026-12-18): gõ tiếng Việt, thanh bên gọn và vừa màn dọc
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
