@@ -633,6 +633,16 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
 /// One layout for both states, so collapsing animates: the panel narrows while icons
 /// and covers keep their column (24 pt from the left) and the labels fade and clip.
 pub fn sidebar(app: &mut App, ui: &mut Ui) {
+    // Android: a phone's narrow screen starts with the sidebar as a rail (☰ opens it).
+    #[cfg(target_os = "android")]
+    {
+        static RAIL: std::sync::Once = std::sync::Once::new();
+        RAIL.call_once(|| {
+            if crate::android::first_time("rail") {
+                app.sidebar_collapsed = !app.look().app.nav_item.rail;
+            }
+        });
+    }
     const ICON_X: f32 = 24.0;
     let t = sidebar_collapse(app, ui.ctx());
     let collapsed = is_rail(app);

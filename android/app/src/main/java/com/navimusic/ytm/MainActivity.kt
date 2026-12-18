@@ -19,11 +19,13 @@ import java.io.File
  * below from its own threads over JNI; the `external` functions go the other way.
  */
 class MainActivity : NativeActivity() {
+    lateinit var imeView: ImeView
 
     companion object {
         @JvmStatic external fun loginDone(kind: Int, value: String)
         @JvmStatic external fun mediaEvent(kind: Int, value: Long)
         @JvmStatic external fun insets(left: Int, top: Int, right: Int, bottom: Int)
+        @JvmStatic external fun ime(kind: Int, text: String, n: Int)
 
         @Volatile var current: MainActivity? = null
     }
@@ -31,6 +33,9 @@ class MainActivity : NativeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         current = this
+        // The keyboard's view (see ImeView); the surface stays the native one.
+        imeView = ImeView(this)
+        setContentView(imeView)
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

@@ -54,21 +54,17 @@ class NaviApp : com.navimusic.bridge.App() {
 
     fun showKeyboard() = ui {
         val a = MainActivity.current ?: return@ui
-        val v = a.window.decorView
-        v.isFocusable = true
-        v.isFocusableInTouchMode = true
+        val v = a.imeView
         v.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        if (!imm.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT)) {
-            @Suppress("DEPRECATION")
-            imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
-        }
+        imm.restartInput(v)
+        imm.showSoftInput(v, 0)
     }
 
     fun hideKeyboard() = ui {
         val a = MainActivity.current ?: return@ui
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(a.window.decorView.windowToken, 0)
+        imm.hideSoftInputFromWindow(a.imeView.windowToken, 0)
     }
 
     fun startLogin(start: String, home: String, cookie: String) = ui {

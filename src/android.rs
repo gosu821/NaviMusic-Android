@@ -188,6 +188,15 @@ pub extern "system" fn Java_com_navimusic_ytm_MainActivity_insets(_env: JNIEnv, 
 pub fn raw_input(ctx: &egui::Context, raw: &mut egui::RawInput) {
     use std::sync::atomic::Ordering;
     let _ = CTX.set(ctx.clone());
+    raw.events.append(&mut IME.lock().unwrap());
+    // A phone held upright is about 400 pt wide, and ytm-rs is laid out for 760 and up:
+    // the first time, zoomed out to fit more (Settings › Zoom changes it).
+    static ZOOM: std::sync::Once = std::sync::Once::new();
+    ZOOM.call_once(|| {
+        if first_time("zoom") {
+            ctx.set_zoom_factor(0.85);
+        }
+    });
     let ppp = ctx.pixels_per_point().max(0.1);
     let [l, t, r, b] = [0, 1, 2, 3].map(|i| INSETS[i].load(Ordering::Relaxed).max(0) as f32 / ppp);
     // The window's size from winit (its rect starts at 0, 0); kept for a frame that brings none.
@@ -213,4 +222,67 @@ fn wake() {
     if let Some(c) = CTX.get() {
         c.request_repaint();
     }
+}
+
+/// What the on-screen keyboard typed (ImeView in Kotlin), for the next frame's input:
+/// composing text (Vietnamese Telex, Chinese, …) shows as egui's preedit until committed.
+static IME: std::sync::Mutex<Vec<egui::Event>> = std::sync::Mutex::new(Vec::new());
+
+/// 1 composing `text`, 2 commit `text`, 3 composing finished, 4 delete `n` characters
+/// before the cursor (`m` after: in `text` as a number), 5 key `n` (an Android keycode).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_navimusic_ytm_MainActivity_ime(mut env: JNIEnv, _class: JClass, kind: jint, text: JString, n: jint) {
+    use egui::{Event, ImeEvent, Key, Modifiers};
+    static COMPOSING: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    let text: String = env.get_string(&text).map(Into::into).unwrap_or_default();
+    let mut q = IME.lock().unwrap();
+    let mut composing = COMPOSING.lock().unwrap();
+    let key = |q: &mut Vec<Event>, key: Key| {
+        for pressed in [true, false] {
+            q.push(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE });
+        }
+    };
+    match kind {
+        1 => {
+            *composing = text.clone();
+            let len = text.chars().count();
+            q.push(Event::Ime(ImeEvent::Preedit { text, active_range_chars: Some(len..len) }));
+        }
+        2 => {
+            composing.clear();
+            q.push(Event::Ime(ImeEvent::Commit(text)));
+        }
+        3 => {
+            if !composing.is_empty() {
+                q.push(Event::Ime(ImeEvent::Commit(std::mem::take(&mut *composing))));
+            }
+        }
+        4 => {
+            let after = text.parse().unwrap_or(0);
+            q.push(Event::Ime(ImeEvent::DeleteSurrounding { before_chars: n.max(0) as usize, after_chars: after }));
+        }
+        5 => match n {
+            67 => key(&mut q, Key::Backspace),
+            112 => key(&mut q, Key::Delete),
+            66 | 160 => key(&mut q, Key::Enter),
+            61 => key(&mut q, Key::Tab),
+            21 => key(&mut q, Key::ArrowLeft),
+            22 => key(&mut q, Key::ArrowRight),
+            _ => {}
+        },
+        _ => {}
+    }
+    drop(q);
+    wake();
+}
+
+/// True the first time it's asked for `what` on this phone (a marker file in the data
+/// folder): for defaults that suit a phone, which the listener may change afterwards.
+pub fn first_time(what: &str) -> bool {
+    let marker = crate::data_dir().join(format!("android-{what}.done"));
+    if marker.exists() {
+        return false;
+    }
+    let _ = std::fs::write(&marker, b"");
+    true
 }
