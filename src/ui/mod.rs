@@ -2728,6 +2728,9 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         // Linux: links asked for this frame are opened with the session's own environment (see `open`).
         let _links = crate::open::DrainLinks(ctx.clone());
+        // Android: the on-screen keyboard follows the focused text field (see `android`).
+        #[cfg(target_os = "android")]
+        let _android = crate::android::FrameEnd(ctx.clone());
         self.shortcuts(&ctx);
         // Full screen is now playing's: whatever closes it (L, a link to a page, the queue
         // emptied under it) leaves full screen too, or the window would stay full screen

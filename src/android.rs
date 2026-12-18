@@ -1,0 +1,143 @@
+//! NaviMusic for Android: ytm-rs in a NativeActivity (eframe on winit's
+//! android-native-activity). What only Java can do is in Kotlin (android/app):
+//! the sign-in WebView, opening links, the foreground service and the MediaSession
+//! (the media side is vendor/souvlaki's android platform). Rust calls the activity's
+//! methods over JNI; Kotlin calls back the `Java_com_navimusic_ytm_MainActivity_*`
+//! functions.
+
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+use jni::JNIEnv;
+use jni::objects::{JClass, JObject, JString, JValue};
+use jni::sys::jint;
+use winit::platform::android::activity::AndroidApp;
+
+static APP: OnceLock<AndroidApp> = OnceLock::new();
+
+/// The entry point android-activity calls on its own thread once the activity exists.
+#[unsafe(no_mangle)]
+fn android_main(app: AndroidApp) {
+    let _ = APP.set(app);
+    if let Err(e) = super::main() {
+        log::error!("app ended: {e}");
+        crash_note(&format!("app ended: {e}"));
+    }
+    // A desktop Quit ends the process; the activity has nothing to show without it.
+    std::process::exit(0);
+}
+
+pub fn app() -> Option<AndroidApp> {
+    APP.get().cloned()
+}
+
+fn files_dir() -> PathBuf {
+    APP.get().and_then(|a| a.internal_data_path()).unwrap_or_else(|| PathBuf::from("/data/local/tmp"))
+}
+
+/// A line for the activity to show at the next start (files/crash.txt).
+fn crash_note(text: &str) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(files_dir().join("crash.txt")) {
+        let _ = writeln!(f, "{text}");
+    }
+}
+
+/// First thing in main: the app's private folders stand in for the home folder, and a
+/// panic is written where the activity finds it.
+pub fn init() {
+    let base = files_dir();
+    let cache = base.parent().map(|p| p.join("cache")).unwrap_or_else(|| base.join("cache"));
+    let _ = std::fs::create_dir_all(&cache);
+    let _ = std::fs::create_dir_all(base.join("ytm"));
+    // SAFETY: no other thread of ours is running yet.
+    unsafe {
+        std::env::set_var("HOME", &base);
+        std::env::set_var("TMPDIR", &cache);
+        std::env::set_var("XDG_CACHE_HOME", &cache);
+        std::env::set_var("XDG_DATA_HOME", base.join("share"));
+        std::env::set_var("XDG_CONFIG_HOME", base.join("config"));
+        if std::env::var_os("YTM_DATA_DIR").is_none() {
+            std::env::set_var("YTM_DATA_DIR", base.join("ytm"));
+        }
+        // OpenSSL (native-tls) has no system CA folder here: Android's is in its own format.
+        if std::env::var_os("SSL_CERT_DIR").is_none() {
+            std::env::set_var("SSL_CERT_DIR", "/system/etc/security/cacerts");
+        }
+    }
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let bt = std::backtrace::Backtrace::force_capture();
+        crash_note(&format!("thread '{}' {info}\n{bt}", std::thread::current().name().unwrap_or("<unnamed>")));
+        default(info);
+    }));
+}
+
+/// Run `f` with this thread attached to the VM and the activity object.
+fn with_activity<R>(what: &str, f: impl FnOnce(&mut JNIEnv, &JObject) -> jni::errors::Result<R>) -> Option<R> {
+    let ctx = ndk_context::android_context();
+    // SAFETY: the VM and activity pointers come from android-activity and live as long as the app.
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) }.ok()?;
+    let mut env = vm.attach_current_thread_permanently().ok()?;
+    let act = unsafe { JObject::from_raw(ctx.context().cast()) };
+    match f(&mut env, &act) {
+        Ok(r) => Some(r),
+        Err(e) => {
+            if env.exception_check().unwrap_or(false) {
+                let _ = env.exception_describe();
+                let _ = env.exception_clear();
+            }
+            log::warn!("android: {what}: {e}");
+            None
+        }
+    }
+}
+
+/// Call `fun name(a: String, b: String, ...)` of MainActivity.
+pub fn call(name: &str, args: &[&str]) -> bool {
+    with_activity(name, |env, act| {
+        let mut sig = String::from("(");
+        let mut held = Vec::new();
+        for a in args {
+            sig.push_str("Ljava/lang/String;");
+            held.push(env.new_string(a)?);
+        }
+        sig.push_str(")V");
+        let vals: Vec<JValue> = held.iter().map(|s| JValue::Object(s)).collect();
+        env.call_method(act, name, &sig, &vals)?;
+        Ok(())
+    })
+    .is_some()
+}
+
+/// Open a link in the browser (or the app it belongs to).
+pub fn open_url(target: &std::ffi::OsStr) -> std::io::Result<()> {
+    if call("openUrl", &[&target.to_string_lossy()]) { Ok(()) } else { Err(std::io::Error::other("the activity couldn't open it")) }
+}
+
+/// Show or hide the on-screen keyboard.
+pub fn keyboard(show: bool) {
+    call(if show { "showKeyboard" } else { "hideKeyboard" }, &[]);
+}
+
+/// The sign-in WebView finished: 0 cookies (the Cookie header), 1 cancelled, 2 failed (why).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_navimusic_ytm_MainActivity_loginDone(mut env: JNIEnv, _class: JClass, kind: jint, value: JString) {
+    let value: String = env.get_string(&value).map(Into::into).unwrap_or_default();
+    crate::login::finished(kind, value);
+}
+
+/// Held for a frame's `ui`: when it ends, the on-screen keyboard is shown while a text
+/// field has focus and hidden when none has.
+pub struct FrameEnd(pub egui::Context);
+
+impl Drop for FrameEnd {
+    fn drop(&mut self) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static SHOWN: AtomicBool = AtomicBool::new(false);
+        let want = self.0.egui_wants_keyboard_input();
+        if SHOWN.swap(want, Ordering::Relaxed) != want {
+            keyboard(want);
+        }
+    }
+}

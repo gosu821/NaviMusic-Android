@@ -1,0 +1,6 @@
+[package]
+name = "wry"
+version = "0.57.0"
+edition = "2021"
+publish = false
+description = "NaviMusic Android: the type proxy.rs names; sign-in uses the activity's WebView"

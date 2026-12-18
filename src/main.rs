@@ -3,6 +3,8 @@
 // First: its tr! is used everywhere after.
 #[macro_use]
 mod i18n;
+#[cfg(target_os = "android")]
+mod android;
 mod appicon;
 mod autostart;
 mod fullscreen;
@@ -39,6 +41,7 @@ mod lastfm;
 mod scrobble_store;
 #[cfg(test)]
 mod scrobble_tests;
+#[cfg_attr(target_os = "android", path = "android/login.rs")]
 mod login;
 mod link;
 mod listenbrainz;
@@ -69,8 +72,10 @@ mod theme;
 mod themes_site;
 mod transfer;
 mod translate;
+#[cfg_attr(target_os = "android", path = "android/tray.rs")]
 mod tray;
 mod trim;
+#[cfg_attr(target_os = "android", path = "android/turnstile.rs")]
 mod turnstile;
 mod ui;
 mod update;
@@ -90,6 +95,8 @@ pub const DEFAULT_SIZE: [f32; 2] = [1200.0, 780.0];
 pub const MIN_SIZE: [f32; 2] = [760.0, 480.0];
 
 fn main() -> eframe::Result {
+    #[cfg(target_os = "android")]
+    android::init();
     // glibc gives each thread that allocates its own heap (up to 8 per core), and what a
     // song frees in one isn't reused by the next song's threads: on Linux the app grew a
     // few MB with every song. Two heaps keep the freed memory in use. And big blocks (a
@@ -215,6 +222,8 @@ fn main() -> eframe::Result {
             ..Default::default()
         },
         wgpu_options: renderer::wgpu_options(),
+        #[cfg(target_os = "android")]
+        android_app: android::app(),
         ..Default::default()
     };
 
