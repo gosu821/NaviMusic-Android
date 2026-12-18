@@ -45,8 +45,6 @@ s += '''
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 ndk-context = "0.1"
-# rquickjs ships no prebuilt bindings for Android: made at build time (libclang).
-rquickjs = { version = "*", features = ["bindgen"] }
 winit = { version = "0.30", default-features = false, features = ["android-native-activity", "rwh_06"] }
 # native-tls is OpenSSL here, built in.
 openssl = { version = "0.10", features = ["vendored"] }
