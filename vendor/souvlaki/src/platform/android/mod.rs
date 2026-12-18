@@ -1,7 +1,7 @@
 //! NaviMusic Android: the app's MediaSession (notification, lock screen, headset, and
-//! other apps reading what plays) lives in Kotlin, on the activity
-//! (`com.navimusic.ytm.MainActivity`). This side calls its `mediaMetadata` and
-//! `mediaPlayback`, and the session's buttons come back through `mediaEvent`.
+//! other apps reading what plays) lives in Kotlin. This side calls `mediaMetadata` and
+//! `mediaPlayback` of the app object (`com.navimusic.ytm.NaviApp`, which ndk-context
+//! holds), and the session's buttons come back through `MainActivity.mediaEvent`.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -28,7 +28,7 @@ static HANDLER: Mutex<Option<Handler>> = Mutex::new(None);
 
 pub struct MediaControls;
 
-/// Call `name(sig)` on the activity, on a thread attached to the VM.
+/// Call `name(sig)` on the app object, on a thread attached to the VM.
 fn call(name: &str, sig: &str, args: impl FnOnce(&mut JNIEnv) -> jni::errors::Result<Vec<JObject<'static>>>, prims: &[JValue]) -> Result<(), Error> {
     let ctx = ndk_context::android_context();
     // SAFETY: the VM and activity pointers come from android-activity and live as long as the app.
@@ -46,11 +46,19 @@ fn call(name: &str, sig: &str, args: impl FnOnce(&mut JNIEnv) -> jni::errors::Re
         Ok::<(), jni::errors::Error>(())
     })();
     if let Err(e) = res {
-        if env.exception_check().unwrap_or(false) {
-            let _ = env.exception_describe();
+        let mut ex = String::new();
+        if let Ok(o) = env.exception_occurred() {
             let _ = env.exception_clear();
+            if !o.is_null() {
+                if let Ok(s) = env.call_method(&o, "toString", "()Ljava/lang/String;", &[]).and_then(|v| v.l()) {
+                    if let Ok(s) = env.get_string(&jni::objects::JString::from(s)) {
+                        ex = s.into();
+                    }
+                }
+                let _ = env.exception_clear();
+            }
         }
-        log::warn!("media session: {name}: {e}");
+        log::warn!("media session: {name}: {e} {ex}");
         return Err(Error(format!("{name}: {e}")));
     }
     Ok(())

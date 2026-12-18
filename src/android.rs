@@ -73,7 +73,8 @@ pub fn init() {
     }));
 }
 
-/// Run `f` with this thread attached to the VM and the activity object.
+/// Run `f` with this thread attached to the VM and the app object (NaviApp: what
+/// android-activity gives native code is the Application, not the activity).
 fn with_activity<R>(what: &str, f: impl FnOnce(&mut JNIEnv, &JObject) -> jni::errors::Result<R>) -> Option<R> {
     let ctx = ndk_context::android_context();
     // SAFETY: the VM and activity pointers come from android-activity and live as long as the app.
@@ -83,17 +84,29 @@ fn with_activity<R>(what: &str, f: impl FnOnce(&mut JNIEnv, &JObject) -> jni::er
     match f(&mut env, &act) {
         Ok(r) => Some(r),
         Err(e) => {
-            if env.exception_check().unwrap_or(false) {
-                let _ = env.exception_describe();
-                let _ = env.exception_clear();
-            }
-            log::warn!("android: {what}: {e}");
+            let ex = take_exception(&mut env);
+            log::warn!("android: {what}: {e} {ex}");
             None
         }
     }
 }
 
-/// Call `fun name(a: String, b: String, ...)` of MainActivity.
+/// The pending Java exception as text (its toString), cleared.
+fn take_exception(env: &mut JNIEnv) -> String {
+    let Ok(ex) = env.exception_occurred() else { return String::new() };
+    let _ = env.exception_clear();
+    if ex.is_null() {
+        return String::new();
+    }
+    let text = env
+        .call_method(&ex, "toString", "()Ljava/lang/String;", &[])
+        .and_then(|v| v.l())
+        .and_then(|o| env.get_string(&JString::from(o)).map(String::from));
+    let _ = env.exception_clear();
+    text.unwrap_or_default()
+}
+
+/// Call `fun name(a: String, b: String, ...)` of NaviApp.
 pub fn call(name: &str, args: &[&str]) -> bool {
     with_activity(name, |env, act| {
         let mut sig = String::from("(");

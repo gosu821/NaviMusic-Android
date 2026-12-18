@@ -3,7 +3,6 @@ package com.navimusic.ytm
 import android.Manifest
 import android.app.AlertDialog
 import android.app.NativeActivity
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -13,8 +12,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.view.WindowInsets
 import android.content.ContentValues
-import android.view.inputmethod.InputMethodManager
-import android.webkit.CookieManager
 import java.io.File
 
 /**
@@ -52,7 +49,8 @@ class MainActivity : NativeActivity() {
                 val t = ins.getInsets(
                     WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
                 )
-                runCatching { insets(t.left, t.top, t.right, t.bottom) }
+                NaviApp.log("insets ${t.left} ${t.top} ${t.right} ${t.bottom}")
+                runCatching { insets(t.left, t.top, t.right, t.bottom) }.onFailure { NaviApp.log("insets: $it") }
             } else {
                 @Suppress("DEPRECATION")
                 runCatching { insets(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom) }
@@ -74,6 +72,7 @@ class MainActivity : NativeActivity() {
                     File(filesDir, "ytm/ytm-rs.log") to "ytm-rs-log.txt",
                     File(filesDir, "crash.txt") to "crash.txt",
                     File(filesDir, "crash.prev.txt") to "crash-prev.txt",
+                    File(filesDir, "kotlin.log") to "kotlin-log.txt",
                 )) {
                     runCatching {
                         if (src.exists() && src.lastModified() != seen[name]) {
@@ -131,60 +130,5 @@ class MainActivity : NativeActivity() {
             .setMessage(text)
             .setPositiveButton("OK", null)
             .show()
-    }
-
-    // ---- Called from Rust (any thread) ----
-
-    fun openUrl(url: String) {
-        runOnUiThread {
-            runCatching {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        }
-    }
-
-    fun showKeyboard() {
-        runOnUiThread {
-            val v = window.decorView
-            v.isFocusable = true
-            v.isFocusableInTouchMode = true
-            v.requestFocus()
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            if (!imm.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT)) {
-                @Suppress("DEPRECATION")
-                imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
-            }
-        }
-    }
-
-    fun hideKeyboard() {
-        runOnUiThread {
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(window.decorView.windowToken, 0)
-        }
-    }
-
-    fun startLogin(start: String, home: String, cookie: String) {
-        runOnUiThread {
-            startActivity(
-                Intent(this, SignInActivity::class.java)
-                    .putExtra("start", start).putExtra("home", home).putExtra("cookie", cookie)
-            )
-        }
-    }
-
-    fun clearCookies() {
-        runOnUiThread {
-            CookieManager.getInstance().removeAllCookies(null)
-            CookieManager.getInstance().flush()
-        }
-    }
-
-    fun mediaMetadata(title: String, artist: String, album: String, cover: String, durationMs: Long) {
-        MediaHub.metadata(applicationContext, title, artist, album, cover, durationMs)
-    }
-
-    fun mediaPlayback(state: Int, positionMs: Long) {
-        MediaHub.playback(applicationContext, state, positionMs)
     }
 }
