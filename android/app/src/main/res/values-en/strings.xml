@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">Only reads the text on the Google Maps screen to get the destination name, so the blue route can be drawn on ESP32 without manual sharing. It does not record the screen or send its content anywhere.</string>
+    <string name="widget_desc">NaviMusic Bridge widget: Accessibility · Link · Reset · AOD</string>
+    <string name="tile_label">NaviMusic Access</string>
+</resources>

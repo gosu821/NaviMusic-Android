@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NaviMusic YTM</string>
+    <string name="a11y_desc">Chỉ đọc chữ trên màn hình Google Maps để lấy tên điểm đến, giúp vẽ đường đi xanh trên ESP32 mà không cần Chia sẻ thủ công. Không ghi hình, không gửi nội dung màn hình đi đâu.</string>
+    <string name="widget_desc">Widget NaviMusic Bridge: Trợ năng · Kết nối · Reset · AOD</string>
+    <string name="tile_label">Trợ năng NaviMusic</string>
 </resources>

@@ -1,6 +1,5 @@
 package com.navimusic.ytm
 
-import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -17,7 +16,7 @@ import java.util.Locale
  * The object Rust reaches over JNI (android-activity hands native code the Application,
  * not the activity). Its methods are called from Rust's threads.
  */
-class NaviApp : Application() {
+class NaviApp : com.navimusic.bridge.App() {
     companion object {
         @Volatile lateinit var instance: NaviApp
         private val main = Handler(Looper.getMainLooper())
@@ -79,6 +78,10 @@ class NaviApp : Application() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra("start", start).putExtra("home", home).putExtra("cookie", cookie)
         )
+    }
+
+    fun openBridge() = ui {
+        startActivity(Intent(this, com.navimusic.bridge.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun clearCookies() = ui {

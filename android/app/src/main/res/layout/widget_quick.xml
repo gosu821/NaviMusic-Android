@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <FrameLayout
+        android:id="@+id/w_cell_a"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:padding="6dp">
+        <ImageView
+            android:id="@+id/w_img_a"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_desc"
+            android:padding="6dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/w_cell_b"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:padding="6dp">
+        <ImageView
+            android:id="@+id/w_img_b"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_desc"
+            android:padding="6dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/w_cell_c"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:padding="6dp">
+        <ImageView
+            android:id="@+id/w_img_c"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_desc"
+            android:padding="6dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/w_cell_d"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:padding="6dp">
+        <ImageView
+            android:id="@+id/w_img_d"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_desc"
+            android:padding="6dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+</LinearLayout>

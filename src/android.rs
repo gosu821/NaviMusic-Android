@@ -128,6 +128,11 @@ pub fn open_url(target: &std::ffi::OsStr) -> std::io::Result<()> {
     if call("openUrl", &[&target.to_string_lossy()]) { Ok(()) } else { Err(std::io::Error::other("the activity couldn't open it")) }
 }
 
+/// The NaviMusic screen (ESP32, maps, notifications), from NaviMusic Bridge.
+pub fn open_bridge() {
+    call("openBridge", &[]);
+}
+
 /// Show or hide the on-screen keyboard.
 pub fn keyboard(show: bool) {
     call(if show { "showKeyboard" } else { "hideKeyboard" }, &[]);
