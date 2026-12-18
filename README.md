@@ -21,7 +21,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.2.0** (2026-12-18): mục NaviMusic với đủ tính năng NaviMusic Bridge (ESP32, bản đồ, thông báo)
+- **v0.2.1** (2026-12-18): giao diện không còn đè thanh trạng thái và thanh điều hướng
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
