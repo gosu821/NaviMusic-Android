@@ -36,7 +36,7 @@ for dep in ("wry", "rfd"):
         sys.exit(f"prepare_cargo: {dep} line not found once")
 
 # eframe on Android's NativeActivity instead of Wayland and X11. eframe's screen-reader
-# bridge is GameActivity-only; egui keeps its accesskit API (palette.rs uses it).
+# bridge is GameActivity-only; egui always has its accesskit API (palette.rs uses it).
 s, n = re.subn(r'(?m)^(eframe = .*)"accesskit", ', r"\1", s)
 if n != 1:
     sys.exit("prepare_cargo: eframe accesskit feature not found")
@@ -49,7 +49,6 @@ s += '''
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 ndk-context = "0.1"
-egui = { version = "0.37.0", features = ["accesskit"] }
 winit = { version = "0.30", default-features = false, features = ["android-native-activity", "rwh_06"] }
 # native-tls is OpenSSL here, built in.
 openssl = { version = "0.10", features = ["vendored"] }
