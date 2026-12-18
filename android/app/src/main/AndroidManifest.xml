@@ -79,7 +79,6 @@
         <activity
             android:name="com.navimusic.bridge.MainActivity"
             android:label="NaviMusic"
-            android:taskAffinity="com.navimusic.ytm.bridge"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:exported="true"
             android:launchMode="singleTop"

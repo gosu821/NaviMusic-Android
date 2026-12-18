@@ -18,6 +18,14 @@ static APP: OnceLock<AndroidApp> = OnceLock::new();
 /// The entry point android-activity calls on its own thread once the activity exists.
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
+    // Once per process: eframe's event loop and the logger can't be made twice. A second
+    // activity in a process whose first one is gone ends the process (MainActivity does
+    // too), and Android starts it again clean.
+    static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        crash_note("started a second time in one process: restarting");
+        std::process::exit(0);
+    }
     let _ = APP.set(app);
     if let Err(e) = super::main() {
         log::error!("app ended: {e}");

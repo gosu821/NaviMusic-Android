@@ -111,6 +111,15 @@ class MainActivity : NativeActivity() {
     override fun onDestroy() {
         if (current === this) current = null
         super.onDestroy()
+        // The Rust app (eframe, its event loop, its logger) runs once per process: a new
+        // activity in the same process would start it a second time, which can't work
+        // (black screen). So when this one really goes, the process goes with it, and the
+        // next launch starts clean.
+        if (!isChangingConfigurations) {
+            NaviApp.log("activity destroyed: ending the process")
+            stopService(android.content.Intent(this, PlaybackService::class.java))
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }
     }
 
     /** Back leaves the app playing, as a music app does. */
