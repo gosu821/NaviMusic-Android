@@ -21,7 +21,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.1.3** (2026-12-18): nạp thư viện Rust cho Java, đăng nhập và nút phát nhạc chạy
+- **v0.2.0** (2026-12-18): mục NaviMusic với đủ tính năng NaviMusic Bridge (ESP32, bản đồ, thông báo)
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
