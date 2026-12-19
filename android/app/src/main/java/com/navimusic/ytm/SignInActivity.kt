@@ -46,7 +46,7 @@ class SignInActivity : Activity() {
                 val header = if (home.contains("youtube.com")) cm.getCookie("https://www.youtube.com") ?: cookies else cookies
                 cm.flush()
                 sent = true
-                runCatching { MainActivity.loginDone(0, header) }
+                Core.cmd("cookie", "value" to header)
                 finish()
             }
         }
@@ -61,7 +61,6 @@ class SignInActivity : Activity() {
     override fun onDestroy() {
         if (!sent) {
             sent = true
-            runCatching { MainActivity.loginDone(1, "") }
         }
         web.destroy()
         super.onDestroy()

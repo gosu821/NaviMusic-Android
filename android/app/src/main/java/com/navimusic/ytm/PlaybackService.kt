@@ -21,9 +21,30 @@ import android.os.SystemClock
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** To Rust, when its library is loaded (it is, while the activity has run in this process). */
+/** The notification's, the lock screen's and the headset's buttons, to the engine. */
 fun ev(kind: Int, value: Long) {
-    runCatching { MainActivity.mediaEvent(kind, value) }
+    when (kind) {
+        1 -> Core.cmd("resume")
+        2, 6 -> Core.cmd("pause")
+        3 -> Core.cmd("toggle")
+        4 -> Core.cmd("next")
+        5 -> Core.cmd("prev")
+        7 -> Core.cmd("seek", "ms" to value)
+        8 -> Core.cmd("seek", "ms" to Store.position + 10_000)
+        9 -> Core.cmd("seek", "ms" to (Store.position - 10_000).coerceAtLeast(0))
+    }
+}
+
+/** What plays, to the MediaSession and the notification. */
+object Media {
+    private var started = false
+    fun track(s: Song) {
+        val ctx = NaviApp.instance
+        if (!started) { started = true; PlaybackService.start(ctx) }
+        MediaHub.metadata(ctx, s.title, s.artist, s.album?.first ?: "", s.art(544), s.duration * 1000L)
+    }
+
+    fun state(playing: Boolean, pos: Long) = MediaHub.playback(NaviApp.instance, if (playing) 2 else 1, pos)
 }
 
 /** Keeps the app (and its music) running with the window closed; shows the media notification. */

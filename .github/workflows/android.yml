@@ -22,6 +22,15 @@ jobs:
       - name: More disk
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Kotlin first (fails fast, before the long Rust build)
+        run: gradle -p android compileReleaseKotlin --no-daemon
       - name: Cargo.toml for Android
         run: python3 android/prepare_cargo.py Cargo.toml
       - uses: dtolnay/rust-toolchain@stable
@@ -55,13 +64,6 @@ jobs:
       - name: Compile errors
         if: failure()
         run: grep -n -B2 -A14 "^error" build.log | head -600 || true
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
       - name: Build APK
         env:
           NM_KEYSTORE_B64: ${{ secrets.NM_KEYSTORE_B64 }}

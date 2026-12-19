@@ -39,12 +39,20 @@ pub fn app() -> Option<AndroidApp> {
     APP.get().cloned()
 }
 
-fn files_dir() -> PathBuf {
+/// The app's private files folder, as Kotlin gave it to `Core.start`.
+static FILES: OnceLock<PathBuf> = OnceLock::new();
+
+pub(crate) fn files_dir() -> PathBuf {
+    if let Some(f) = FILES.get() {
+        return f.clone();
+    }
     APP.get().and_then(|a| a.internal_data_path()).unwrap_or_else(|| PathBuf::from("/data/local/tmp"))
 }
 
+pub mod engine;
+
 /// A line for the activity to show at the next start (files/crash.txt).
-fn crash_note(text: &str) {
+pub(crate) fn crash_note(text: &str) {
     use std::io::Write;
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(files_dir().join("crash.txt")) {
         let _ = writeln!(f, "{text}");

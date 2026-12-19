@@ -43,7 +43,11 @@ class NaviApp : com.navimusic.bridge.App() {
         log("app start")
         // NativeActivity dlopens the library itself, which Java's native-method lookup
         // doesn't see: loading it here too makes MainActivity's `external` functions work.
-        runCatching { System.loadLibrary("navimusic") }.onFailure { log("loadLibrary: $it") }
+        runCatching {
+            System.loadLibrary("navimusic")
+            Core.start(filesDir.path, this)
+            Core.run()
+        }.onFailure { log("engine: $it") }
         writeUpdateStatus()
         main.postDelayed({ autoCheck() }, 20_000)
     }
@@ -115,21 +119,6 @@ class NaviApp : com.navimusic.bridge.App() {
         }.onFailure { log("openUrl: $it") }
     }
 
-    fun showKeyboard() = ui {
-        val a = MainActivity.current ?: return@ui
-        val v = a.imeView
-        v.requestFocus()
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.restartInput(v)
-        imm.showSoftInput(v, 0)
-    }
-
-    fun hideKeyboard() = ui {
-        val a = MainActivity.current ?: return@ui
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(a.imeView.windowToken, 0)
-    }
-
     fun startLogin(start: String, home: String, cookie: String) = ui {
         log("startLogin $home")
         startActivity(
@@ -138,6 +127,12 @@ class NaviApp : com.navimusic.bridge.App() {
                 .putExtra("start", start).putExtra("home", home).putExtra("cookie", cookie)
         )
     }
+
+    /** Google's sign-in page in a WebView (SignInActivity); the cookies go to the engine. */
+    fun signIn() = startLogin(
+        "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F",
+        "https://music.youtube.com/", "SAPISID",
+    )
 
     fun openBridge() = ui {
         startActivity(Intent(this, com.navimusic.bridge.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
