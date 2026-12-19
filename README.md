@@ -5,7 +5,9 @@ App nghe nhạc YouTube Music cho Android, viết bằng Rust: lõi là [ytm-rs]
 ## Tính năng
 - Giao diện Android gốc (Jetpack Compose) kiểu YT Music: tab Trang chủ, Khám phá, Thư viện, ESP32; tìm kiếm có gợi ý; trang album, danh sách phát, nghệ sĩ.
 - Lõi phát nhạc là ytm-rs (Rust): lấy dữ liệu YouTube Music, phát nhạc, lời bài hát; chạy riêng, không phụ thuộc cửa sổ app, nên ra vào app nhạc vẫn chạy, không giật, không crash.
-- Trình phát kéo lên: ảnh bìa, thanh tua, trộn bài, lặp lại, thích; tab Tiếp theo (hàng chờ) và Lời bài hát (chạy theo nhạc, chạm dòng để tua).
+- Trình phát kéo lên bố cục như YT Music (ảnh bìa, tab Tiếp theo, Lời bài hát), vẽ như ytm-rs: ảnh bìa mờ phủ nền, chữ Inter.
+- Lời bài hát như ytm-rs: sáng dần từng chữ theo nhạc, chữ phát sáng rồi tắt, chữ nhích lên, dòng đang hát to hơn, cuộn mượt; khoảng nhạc dạo hiện ba chấm; chạm dòng để tua, kéo tay thì dừng tự cuộn 25 giây.
+- Luôn nền tối chữ trắng, kể cả khi điện thoại để giao diện sáng.
 - Hết hàng chờ thì tự phát bài tương tự (tắt được trong Cài đặt).
 - Đăng nhập Google bằng trang đăng nhập của Google trong app; cookie chỉ lưu trên điện thoại.
 - Phát nền: thông báo phát nhạc, nút trên màn hình khóa và tai nghe (MediaSession).

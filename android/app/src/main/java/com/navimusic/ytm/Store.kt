@@ -6,7 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONObject
 
-class Lyric(val t: Long, val text: String)
+class Word(val t: Long, val d: Long, val text: String, val bg: Boolean)
+
+class Lyric(val t: Long, val d: Long, val text: String, val words: List<Word>, val instrumental: Boolean, val agent: String?) {
+    val end: Long get() = t + d
+}
 
 class ListPage(val json: JSONObject) {
     val id: String = json.optString("id")
@@ -68,11 +72,16 @@ object Store {
     var playing by mutableStateOf(false)
     var loading by mutableStateOf(false)
     var position by mutableStateOf(0L)
+    /** When `position` was read (uptime ms), to run the clock between status reads. */
+    @Volatile var positionAt = 0L
+    var latency = 0L
     var duration by mutableStateOf(0L)
     var repeat by mutableStateOf(0)
     var autoplay by mutableStateOf(true)
     var lyrics by mutableStateOf<List<Lyric>>(emptyList())
     var lyricsSynced by mutableStateOf(false)
+    var lyricsSync by mutableStateOf("None")
+    var lyricsWriters by mutableStateOf<List<String>>(emptyList())
     var lyricsFor by mutableStateOf("")
     val liked = mutableStateListOf<String>()
 
@@ -127,8 +136,16 @@ object Store {
             "modes" -> { repeat = e.optInt("repeat"); autoplay = e.optBoolean("autoplay", true) }
             "lyrics" -> {
                 if (e.optString("id") == now?.id) {
-                    lyrics = e.optJSONArray("lines").objs().map { Lyric(it.optLong("t"), it.optString("text")) }
-                    lyricsSynced = e.optBoolean("synced")
+                    lyrics = e.optJSONArray("lines").objs().map { l ->
+                        Lyric(
+                            l.optLong("t"), l.optLong("d"), l.optString("text"),
+                            l.optJSONArray("parts").objs().map { Word(it.optLong("t"), it.optLong("d"), it.optString("text"), it.optBoolean("bg")) },
+                            l.optBoolean("inst"), l.optStr("agent"),
+                        )
+                    }
+                    lyricsSync = e.optString("sync", "None")
+                    lyricsSynced = lyricsSync != "None"
+                    lyricsWriters = e.optJSONArray("writers")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
                     lyricsFor = e.optString("id")
                 }
             }
@@ -163,6 +180,8 @@ object Store {
         if (p) loading = false
         playing = p
         position = pos
+        positionAt = android.os.SystemClock.uptimeMillis()
+        latency = st.optLong("lat")
         if (dur > 0) duration = dur
     }
 
@@ -182,7 +201,13 @@ object Store {
     fun toggle() = Core.cmd("toggle")
     fun next() = Core.cmd("next")
     fun prev() = Core.cmd("prev")
-    fun seek(ms: Long) { position = ms; Core.cmd("seek", "ms" to ms) }
+    fun seek(ms: Long) { position = ms; positionAt = android.os.SystemClock.uptimeMillis(); Core.cmd("seek", "ms" to ms) }
+
+    /** The song's position right now, running on between the engine's status reads. */
+    fun clock(): Long {
+        val base = position
+        return if (playing) base + (android.os.SystemClock.uptimeMillis() - positionAt).coerceIn(0, 1500) else base
+    }
     fun addNext(s: Song) = Core.cmd("addNext", "track" to s.json)
     fun enqueue(s: Song) = Core.cmd("enqueue", "track" to s.json)
     fun like(s: Song) = Core.cmd("like", "id" to s.id, "like" to (s.id !in liked))

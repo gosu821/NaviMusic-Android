@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -57,16 +60,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
-/** The full player, pulled up from the mini player: cover, controls, Up next and Lyrics. */
+/**
+ * The full player, pulled up from the mini player, laid out like YT Music's (cover, then
+ * Up next and Lyrics as tabs) and drawn like ytm-rs's now playing: the cover blurred over
+ * the whole screen behind it, a soft glow under the cover, ytm-rs's karaoke lyrics.
+ */
 @Composable
 fun PlayerPage() {
     val s = Store.now ?: return
     var panel by remember { mutableStateOf(0) }   // 0 cover, 1 up next, 2 lyrics
     Box(Modifier.fillMaxSize().background(Palette.bg).clickable(enabled = false) {}) {
+        // ytm-rs's full-bleed backdrop: the cover, blurred, dimmed towards the bottom.
         AsyncImage(
-            s.art(226), null, Modifier.fillMaxSize().blur(60.dp), contentScale = ContentScale.Crop, alpha = 0.35f,
+            s.art(226), null, Modifier.fillMaxSize().blur(80.dp), contentScale = ContentScale.Crop, alpha = 0.6f,
         )
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color(0x99000000), Color(0xE6000000)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (panel != 0) panel = 0 else Nav.playerOpen = false }) {
@@ -79,6 +87,17 @@ fun PlayerPage() {
                     SongMenu(s, menu) { menu = false }
                 }
             }
+            if (panel != 0) {
+                // Lyrics and Up next: the song in a row on top, as YT Music has it.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(s.art(), 44.dp, corner = 6.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(s.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.artist, color = Palette.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    LikeButton(s)
+                }
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (panel) {
                     1 -> UpNext()
@@ -86,18 +105,28 @@ fun PlayerPage() {
                     else -> Box(Modifier.fillMaxSize().padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
                         AsyncImage(
                             s.art(720), null,
-                            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Palette.raised),
+                            Modifier.fillMaxWidth().aspectRatio(1f)
+                                .shadow(32.dp, RoundedCornerShape(10.dp), ambientColor = Color.White.copy(alpha = 0.25f), spotColor = Color.Black)
+                                .clip(RoundedCornerShape(10.dp)).background(Palette.raised),
                             contentScale = ContentScale.Crop,
                         )
                     }
                 }
             }
-            Controls(s)
+            Controls(s, compact = panel != 0)
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 PanelTab("Tiếp theo", panel == 1) { panel = if (panel == 1) 0 else 1 }
                 PanelTab("Lời bài hát", panel == 2) { panel = if (panel == 2) 0 else 2 }
             }
         }
+    }
+}
+
+@Composable
+private fun LikeButton(s: Song) {
+    IconButton(onClick = { Store.like(s) }) {
+        val liked = s.id in Store.liked
+        Icon(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Thích", tint = if (liked) Palette.accent else Palette.text)
     }
 }
 
@@ -111,10 +140,10 @@ private fun PanelTab(text: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Controls(s: Song) {
+private fun Controls(s: Song, compact: Boolean) {
     var drag by remember { mutableStateOf<Float?>(null) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (!compact) Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(s.title, fontWeight = FontWeight.Bold, fontSize = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -124,10 +153,7 @@ private fun Controls(s: Song) {
                     },
                 )
             }
-            IconButton(onClick = { Store.like(s) }) {
-                val liked = s.id in Store.liked
-                Icon(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Thích", tint = if (liked) Palette.accent else Palette.text)
-            }
+            LikeButton(s)
         }
         val dur = Store.duration.coerceAtLeast(1)
         val pos = drag ?: (Store.position.toFloat() / dur).coerceIn(0f, 1f)
@@ -185,30 +211,15 @@ private fun UpNext() {
 
 @Composable
 private fun LyricsView() {
-    val lines = Store.lyrics
     val now = Store.now
     if (now == null || Store.lyricsFor != now.id) {
-        Loading(); return
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Loading() }
+        return
     }
-    if (lines.isEmpty()) {
-        Empty("Chưa có lời cho bài này"); return
-    }
-    val list = rememberLazyListState()
-    val pos = Store.position
-    val cur = if (Store.lyricsSynced) lines.indexOfLast { it.t <= pos + 150 } else -1
-    LaunchedEffect(cur) { if (cur >= 0) list.animateScrollToItem((cur - 2).coerceAtLeast(0)) }
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)) {
-        itemsIndexed(lines) { i, l ->
-            val on = !Store.lyricsSynced || i == cur
-            Text(
-                l.text.ifBlank { "♪" },
-                fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp,
-                color = if (on) Palette.text else if (i < cur) Palette.dim else Palette.faint,
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(enabled = Store.lyricsSynced) { Store.seek(l.t) }
-                    .padding(vertical = 8.dp),
-            )
-        }
-        item { Spacer(Modifier.height(200.dp)) }
+    val lines = Store.lyrics
+    when {
+        lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Empty("Chưa có lời cho bài này") }
+        Store.lyricsSync == "None" -> PlainLyrics(lines, Store.lyricsWriters)
+        else -> key(now.id) { Karaoke(lines, Store.lyricsSync, Store.lyricsWriters) }
     }
 }

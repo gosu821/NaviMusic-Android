@@ -418,13 +418,33 @@ fn on_resp(r: Resp) {
             }
         }
         Resp::Lyrics { video_id, lyrics, .. } => {
-            let Some(l) = lyrics.sources.first() else {
-                emit(json!({ "ev": "lyrics", "id": video_id, "lines": [], "synced": false }));
+            // ytm-rs's default source order (word-synced first), as a fresh install has it.
+            use crate::lyrics::{Provider, Sync};
+            let order: Vec<(Provider, bool)> = Provider::ALL.iter().map(|p| (*p, !p.is_netease())).collect();
+            let chosen = crate::lyrics::choose(&order, &std::collections::HashMap::new(), &video_id, &lyrics)
+                .and_then(|p| lyrics.get(p))
+                .or_else(|| lyrics.sources.first());
+            let Some(l) = chosen else {
+                emit(json!({ "ev": "lyrics", "id": video_id, "lines": [], "sync": "None" }));
                 return;
             };
-            let synced = !matches!(l.sync, crate::lyrics::Sync::None);
-            let lines: Vec<Value> = l.lines.iter().map(|x| json!({ "t": x.start, "d": x.dur, "text": x.text })).collect();
-            emit(json!({ "ev": "lyrics", "id": video_id, "lines": lines, "synced": synced, "source": format!("{:?}", l.provider) }));
+            let sync = match l.sync {
+                Sync::Word => "Word",
+                Sync::Line => "Line",
+                Sync::None => "None",
+            };
+            let lines: Vec<Value> = l
+                .lines
+                .iter()
+                .map(|x| {
+                    let parts: Vec<Value> = x.parts.iter().map(|w| json!({ "t": w.start, "d": w.dur, "text": w.text, "bg": w.bg })).collect();
+                    json!({ "t": x.start, "d": x.dur, "text": x.text, "parts": parts, "inst": x.instrumental, "agent": x.agent })
+                })
+                .collect();
+            emit(json!({
+                "ev": "lyrics", "id": video_id, "lines": lines, "sync": sync,
+                "source": l.provider.key(), "writers": l.songwriters,
+            }));
         }
         Resp::Radio { tracks, ask, .. } => {
             let mut p = e.player.lock().unwrap();
@@ -555,6 +575,7 @@ pub extern "system" fn Java_com_navimusic_ytm_Core_status(#[allow(unused_mut)] m
                 "pos": st.position_smooth().as_millis() as u64,
                 "dur": st.duration().map_or(0, |d| d.as_millis() as u64),
                 "playing": st.playing.load(Ordering::Relaxed),
+                "lat": st.lyric_latency().as_millis() as u64,
                 "loading": generation > 0 && !st.started(generation) && st.playing.load(Ordering::Relaxed) == false && st.position().is_zero(),
             })
             .to_string()
