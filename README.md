@@ -23,7 +23,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.3.0** (2026-12-19): giao diện Android kiểu YT Music trên lõi ytm-rs, thêm tab ESP32
+- **v0.3.1** (2026-12-19): lời bài hát như ytm-rs, sửa chữ đen khi đt để giao diện sáng
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
