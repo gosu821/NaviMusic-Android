@@ -539,6 +539,8 @@ fun SettingsPage() {
                 }
             }
         }
+        item { SectionTitle("NaviMusic TV") }
+        item { TvSignIn() }
         item { SectionTitle("Phát nhạc") }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -595,6 +597,36 @@ fun SettingsPage() {
             )
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** Signing the Samsung TV app in: the code it shows, then Google's page. */
+@Composable
+private fun TvSignIn() {
+    val ctx = LocalContext.current
+    var code by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Palette.text, cursorColor = Palette.text)
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            TvLink.status.ifEmpty { "Trên TV bấm Đăng nhập (góc trên bên phải), rồi nhập mã hiện ra." },
+            color = Palette.dim, fontSize = 14.sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = code, onValueChange = { code = it.uppercase().take(9) }, singleLine = true,
+            label = { Text("Mã trên TV") }, modifier = Modifier.fillMaxWidth(), colors = colors,
+        )
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = address, onValueChange = { address = it }, singleLine = true,
+            label = { Text("Địa chỉ TV (chỉ khi không tự tìm thấy)") }, modifier = Modifier.fillMaxWidth(), colors = colors,
+        )
+        Spacer(Modifier.height(10.dp))
+        Button(
+            onClick = { TvLink.start(ctx.applicationContext, code, address) }, enabled = !TvLink.busy,
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.text, contentColor = Color.Black),
+        ) { Text("Đăng nhập cho TV") }
     }
 }
 

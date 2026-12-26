@@ -10,6 +10,7 @@ App nghe nhạc YouTube Music cho Android, viết bằng Rust: lõi là [ytm-rs]
 - Luôn nền tối chữ trắng, kể cả khi điện thoại để giao diện sáng.
 - Hết hàng chờ thì tự phát bài tương tự (tắt được trong Cài đặt).
 - Đăng nhập Google bằng trang đăng nhập của Google trong app; cookie chỉ lưu trên điện thoại.
+- Đăng nhập Google cho NaviMusic TV (Samsung TV): Cài đặt > NaviMusic TV, nhập mã trên TV, đăng nhập trên trang của Google; phiên được mã hóa bằng mã đó, gửi thẳng sang TV qua Wi-Fi, không lưu trên điện thoại.
 - Phát nền: thông báo phát nhạc, nút trên màn hình khóa và tai nghe (MediaSession).
 - Tab ESP32: trạng thái kết nối, pin, firmware; mở bảng điều khiển đủ tính năng của NaviMusic Bridge (BLE, bản đồ/dẫn đường, thông báo, cuộc gọi, AOD, widget, cập nhật firmware). Bài đang phát tự hiện lên ESP32.
 - Cập nhật OTA ngay trong app (Cài đặt > Cập nhật): kiểm tra mỗi giờ, báo khi có bản mới, Tải và cài qua trình cài đặt của Android; token GitHub chỉ đọc lưu trên điện thoại.

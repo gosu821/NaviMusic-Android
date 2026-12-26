@@ -15,6 +15,7 @@ import android.webkit.WebViewClient
  */
 class SignInActivity : Activity() {
     private var sent = false
+    private var tv = false // for the Samsung TV app (TvLink), not this one
     private lateinit var web: WebView
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -22,6 +23,7 @@ class SignInActivity : Activity() {
         super.onCreate(savedInstanceState)
         val start = intent.getStringExtra("start") ?: return finish()
         val home = intent.getStringExtra("home") ?: return finish()
+        tv = intent.getBooleanExtra("tv", false)
         val cookieName = intent.getStringExtra("cookie") ?: "SAPISID"
         web = WebView(this)
         setContentView(web)
@@ -46,11 +48,18 @@ class SignInActivity : Activity() {
                 val header = if (home.contains("youtube.com")) cm.getCookie("https://www.youtube.com") ?: cookies else cookies
                 cm.flush()
                 sent = true
-                Core.cmd("cookie", "value" to header)
+                if (tv) {
+                    // The TV's session alone: this phone doesn't go on using it.
+                    TvLink.cookies(header)
+                    cm.removeAllCookies(null)
+                    cm.flush()
+                } else Core.cmd("cookie", "value" to header)
                 finish()
             }
         }
-        web.loadUrl(start)
+        // A session of the TV's own, not the one this app's sign-in left in the WebView
+        // (the engine keeps its own copy, so this app stays signed in).
+        if (tv) cm.removeAllCookies { web.loadUrl(start) } else web.loadUrl(start)
     }
 
     @Deprecated("Deprecated in Java")
@@ -61,6 +70,7 @@ class SignInActivity : Activity() {
     override fun onDestroy() {
         if (!sent) {
             sent = true
+            if (tv) TvLink.cancelled()
         }
         web.destroy()
         super.onDestroy()
