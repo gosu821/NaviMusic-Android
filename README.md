@@ -24,7 +24,7 @@ Phần thêm cho Android: `android/` (Kotlin, Gradle, stub crate), `src/android.
 
 ## Bản mới nhất
 <!-- CHANGELOG:START -->
-- **v0.3.1** (2026-12-19): lời bài hát như ytm-rs, sửa chữ đen khi đt để giao diện sáng
+- **v0.3.2** (2026-12-26): đăng nhập Google cho NaviMusic TV
 <!-- CHANGELOG:END -->
 
 ## Giấy phép
